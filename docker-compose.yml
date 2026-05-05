@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: ./php-app
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    volumes:
+      - ./php-app:/var/www/html
+      - ./uploads:/var/www/html/uploads
+    depends_on:
+      - db
+      - redis
+    environment:
+      - DB_HOST=db
+      - DB_USER=hawkvision
+      - DB_PASSWORD=hawkpass
+      - DB_NAME=hawkvision
+      - REDIS_HOST=redis
+
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpass
+      - MYSQL_DATABASE=hawkvision
+      - MYSQL_USER=hawkvision
+      - MYSQL_PASSWORD=hawkpass
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql-init:/docker-entrypoint-initdb.d
+      - db_data:/var/lib/mysql
+
+  redis:
+    image: redis:alpine
+    restart: always
+    ports:
+      - "6379:6379"
+
+  ai_worker:
+    build:
+      context: ./ai-worker
+      dockerfile: Dockerfile
+    volumes:
+      - ./ai-worker:/app
+      - ./uploads:/var/www/html/uploads
+    depends_on:
+      - db
+      - redis
+    environment:
+      - DB_HOST=db
+      - DB_USER=hawkvision
+      - DB_PASSWORD=hawkpass
+      - DB_NAME=hawkvision
+      - REDIS_HOST=redis
+    # run command will be specified in dockerfile or compose
+    command: ["python", "worker.py"]
+
+volumes:
+  db_data:

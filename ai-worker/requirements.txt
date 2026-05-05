@@ -1,0 +1,5 @@
+ultralytics
+opencv-python-headless
+redis
+rq
+mysql-connector-python
